@@ -1,3 +1,4 @@
+// Package debug inspects a workflow by replaying its recorded history.
 package debug
 
 import (
@@ -12,7 +13,10 @@ import (
 	"github.com/tuannh982/simple-workflow-go/pkg/registry"
 )
 
+// WorkflowDebugger provides access to values recorded by a workflow using SetVar.
 type WorkflowDebugger interface {
+	// QueryUserDefinedVars replays workflow for workflowID and returns its named values.
+	// The function name must match the one recorded when the execution started.
 	QueryUserDefinedVars(workflow any, workflowID string) (map[string]any, error)
 }
 
@@ -20,6 +24,7 @@ type workflowDebugger struct {
 	backend backend.Backend
 }
 
+// NewWorkflowDebugger creates a debugger that reads history from backend.
 func NewWorkflowDebugger(backend backend.Backend) WorkflowDebugger {
 	return &workflowDebugger{
 		backend: backend,

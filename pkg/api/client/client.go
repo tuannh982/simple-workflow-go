@@ -1,3 +1,4 @@
+// Package client schedules workflows, reads results and sends events from outside a workflow.
 package client
 
 import (
@@ -11,12 +12,16 @@ import (
 	"time"
 )
 
+// WorkflowScheduleOptions identifies an execution and controls when it can start.
 type WorkflowScheduleOptions struct {
-	WorkflowID               string
-	Version                  string
+	WorkflowID string
+	Version    string
+	// ScheduleToStartTimestamp is a Unix timestamp in milliseconds. Nil selects the current time.
 	ScheduleToStartTimestamp *int64
 }
 
+// ScheduleWorkflow submits the input under the name of the workflow function. It returns after
+// the backend handles the request, without waiting for the result.
 func ScheduleWorkflow[T any, R any](
 	ctx context.Context,
 	backend backend.Backend,
@@ -34,6 +39,8 @@ func ScheduleWorkflow[T any, R any](
 	)
 }
 
+// ScheduleWorkflowUnsafe schedules a workflow by name without checking that input matches its
+// parameter type. Both scheduling functions panic if the data converter cannot marshal input.
 func ScheduleWorkflowUnsafe(
 	ctx context.Context,
 	backend backend.Backend,
@@ -59,6 +66,8 @@ func ScheduleWorkflowUnsafe(
 	return backend.CreateWorkflow(ctx, executionStarted)
 }
 
+// GetWorkflowResult reads the current execution status and encoded result from the backend
+// without waiting for completion.
 func GetWorkflowResult[T any, R any](
 	ctx context.Context,
 	backend backend.Backend,
@@ -69,6 +78,9 @@ func GetWorkflowResult[T any, R any](
 	return backend.GetWorkflowResult(ctx, name, workflowID)
 }
 
+// AwaitWorkflow polls every 500 milliseconds until stopCondition accepts the current result.
+// It returns the decoded output, the workflow error and the polling or decoding error, in that
+// order. Canceling ctx stops the wait without canceling the workflow.
 func AwaitWorkflow[T any, R any](
 	ctx context.Context,
 	backend backend.Backend,
@@ -108,6 +120,8 @@ func AwaitWorkflow[T any, R any](
 	}
 }
 
+// AwaitWorkflowResult uses [AwaitWorkflow] to wait for completed status. Check the third
+// return value for a failure to retrieve the result, then the second for a workflow error.
 func AwaitWorkflowResult[T any, R any](
 	ctx context.Context,
 	backend backend.Backend,
@@ -119,6 +133,8 @@ func AwaitWorkflowResult[T any, R any](
 	})
 }
 
+// SendWorkflowEvent appends an external event to the execution identified by workflowID. The
+// workflow receives eventInput as raw bytes.
 func SendWorkflowEvent(
 	ctx context.Context,
 	backend backend.Backend,
